@@ -48,13 +48,8 @@ resource "kubernetes_manifest" "prometheus_auth" {
   ]
 }
 
-data "http" "openid_configuration" {
-  url      = "${trimsuffix(var.grafana_oidc_provider["url"], "/")}/.well-known/openid-configuration"
-  insecure = var.openid_configuration_insecure
-
-  request_headers = {
-    Accept = "application/json"
-  }
+locals {
+  oidc_base_url = "${trimsuffix(var.grafana_oidc_provider["url"], "/")}/protocol/openid-connect"
 }
 
 resource "helm_release" "prometheus_stack" {
@@ -133,9 +128,9 @@ resource "helm_release" "prometheus_stack" {
               client_secret      = var.grafana_oidc_provider["clientSecret"]
               scopes             = "openid email profile"
               use_pkce           = true
-              auth_url           = jsondecode(data.http.openid_configuration.response_body)["authorization_endpoint"]
-              token_url          = jsondecode(data.http.openid_configuration.response_body)["token_endpoint"]
-              api_url            = jsondecode(data.http.openid_configuration.response_body)["userinfo_endpoint"]
+              auth_url           = "${local.oidc_base_url}/auth"
+              token_url          = "${local.oidc_base_url}/token"
+              api_url            = "${local.oidc_base_url}/userinfo"
               skip_org_role_sync = true
             }
             "auth.anonymous" = {
