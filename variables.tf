@@ -34,8 +34,13 @@ variable "grafana_oidc_provider" {
     clientSecret = string
     }
   )
-  description = "OIDC provider for OAUTH2 authentication"
+  description = "Keycloak realm for Grafana's OAuth2 login; url is the realm URL, such as https://example.org/keycloak/realms/CRCZP"
   sensitive   = true
+
+  validation {
+    condition     = can(regex("/realms/[^/]+/?$", var.grafana_oidc_provider.url))
+    error_message = "grafana_oidc_provider.url must be a Keycloak realm URL ending in /realms/<realm>."
+  }
 }
 
 variable "grafana_token_rotation_interval_minutes" {
